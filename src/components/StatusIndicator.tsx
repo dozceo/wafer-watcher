@@ -15,9 +15,9 @@ const sizeClasses = {
 };
 
 const statusClasses = {
-  pass: 'bg-status-pass text-status-pass',
-  warning: 'bg-status-warning text-status-warning',
-  critical: 'bg-status-critical text-status-critical',
+  none: 'bg-status-pass text-status-pass',
+  low: 'bg-status-warning text-status-warning',
+  high: 'bg-status-critical text-status-critical',
 };
 
 export function StatusIndicator({ 

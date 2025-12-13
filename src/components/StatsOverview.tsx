@@ -11,9 +11,9 @@ interface StatsOverviewProps {
 export function StatsOverview({ wafers, className }: StatsOverviewProps) {
   const stats = {
     total: wafers.length,
-    pass: wafers.filter(w => w.defectLevel === 'pass').length,
-    warning: wafers.filter(w => w.defectLevel === 'warning').length,
-    critical: wafers.filter(w => w.defectLevel === 'critical').length,
+    good: wafers.filter(w => w.defectLevel === 'none').length,
+    lowRisk: wafers.filter(w => w.defectLevel === 'low').length,
+    highRisk: wafers.filter(w => w.defectLevel === 'high').length,
     avgYield: wafers.reduce((sum, w) => sum + w.yieldPrediction, 0) / wafers.length,
   };
 
@@ -26,22 +26,22 @@ export function StatsOverview({ wafers, className }: StatsOverviewProps) {
       bgColor: 'bg-primary/10',
     },
     {
-      label: 'Passed',
-      value: stats.pass,
+      label: 'Good Wafers',
+      value: stats.good,
       icon: CheckCircle2,
       color: 'text-status-pass',
       bgColor: 'bg-status-pass/10',
     },
     {
-      label: 'Warnings',
-      value: stats.warning,
+      label: 'Low Risk',
+      value: stats.lowRisk,
       icon: AlertTriangle,
       color: 'text-status-warning',
       bgColor: 'bg-status-warning/10',
     },
     {
-      label: 'Critical',
-      value: stats.critical,
+      label: 'High Risk',
+      value: stats.highRisk,
       icon: XCircle,
       color: 'text-status-critical',
       bgColor: 'bg-status-critical/10',

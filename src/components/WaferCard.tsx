@@ -20,9 +20,15 @@ function formatTimeAgo(date: Date): string {
 }
 
 const levelIcons = {
-  pass: CheckCircle2,
-  warning: AlertTriangle,
-  critical: XCircle,
+  none: CheckCircle2,
+  low: AlertTriangle,
+  high: XCircle,
+};
+
+const levelLabels = {
+  none: 'Good',
+  low: 'Low Risk',
+  high: 'High Risk',
 };
 
 export function WaferCard({ wafer, className }: WaferCardProps) {
@@ -42,15 +48,15 @@ export function WaferCard({ wafer, className }: WaferCardProps) {
             <div className="flex items-center gap-3">
               <div className={cn(
                 'w-10 h-10 rounded-lg flex items-center justify-center',
-                wafer.defectLevel === 'pass' && 'bg-status-pass/10',
-                wafer.defectLevel === 'warning' && 'bg-status-warning/10',
-                wafer.defectLevel === 'critical' && 'bg-status-critical/10',
+                wafer.defectLevel === 'none' && 'bg-status-pass/10',
+                wafer.defectLevel === 'low' && 'bg-status-warning/10',
+                wafer.defectLevel === 'high' && 'bg-status-critical/10',
               )}>
                 <Icon className={cn(
                   'w-5 h-5',
-                  wafer.defectLevel === 'pass' && 'text-status-pass',
-                  wafer.defectLevel === 'warning' && 'text-status-warning',
-                  wafer.defectLevel === 'critical' && 'text-status-critical',
+                  wafer.defectLevel === 'none' && 'text-status-pass',
+                  wafer.defectLevel === 'low' && 'text-status-warning',
+                  wafer.defectLevel === 'high' && 'text-status-critical',
                 )} />
               </div>
               <div>
@@ -61,7 +67,7 @@ export function WaferCard({ wafer, className }: WaferCardProps) {
                   <StatusIndicator 
                     status={wafer.defectLevel} 
                     size="sm" 
-                    pulse={wafer.defectLevel === 'critical'} 
+                    pulse={wafer.defectLevel === 'high'} 
                   />
                 </div>
                 <span className="text-xs text-muted-foreground">{wafer.lotId}</span>
@@ -69,11 +75,19 @@ export function WaferCard({ wafer, className }: WaferCardProps) {
             </div>
             
             <Badge variant={wafer.defectLevel} className="uppercase text-[10px]">
-              {wafer.defectLevel}
+              {levelLabels[wafer.defectLevel]}
             </Badge>
           </div>
 
-          <div className="mt-4 grid grid-cols-3 gap-3">
+          {/* Defect Type */}
+          <div className="mt-3 px-2 py-1.5 rounded bg-secondary/50 border border-border/50">
+            <span className="text-xs text-muted-foreground">Type: </span>
+            <span className="text-xs font-medium text-foreground">
+              {wafer.analysis.info.label}
+            </span>
+          </div>
+
+          <div className="mt-3 grid grid-cols-3 gap-3">
             <div>
               <span className="data-label">Defects</span>
               <p className="data-value">{wafer.defectCount}</p>
@@ -85,7 +99,7 @@ export function WaferCard({ wafer, className }: WaferCardProps) {
             <div>
               <span className="data-label">Confidence</span>
               <p className="data-value">
-                {wafer.analysis?.confidence.toFixed(0) ?? wafer.agentInsights[0]?.confidence.toFixed(0) ?? '--'}%
+                {wafer.analysis.confidence.toFixed(0)}%
               </p>
             </div>
           </div>

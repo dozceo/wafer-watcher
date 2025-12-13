@@ -1,19 +1,13 @@
 import { cn } from '@/lib/utils';
-import { DefectAnalysis, DefectLevel } from '@/types/wafer';
+import { DefectType, DefectLevel } from '@/types/wafer';
 
 interface WaferMapProps {
+  defectType: DefectType;
   defectLevel: DefectLevel;
-  analysis: DefectAnalysis | null;
   className?: string;
 }
 
-export function WaferMap({ defectLevel, analysis, className }: WaferMapProps) {
-  const defectColor = {
-    pass: 'rgba(52, 211, 153, 0.8)',
-    warning: 'rgba(251, 191, 36, 0.8)',
-    critical: 'rgba(248, 113, 113, 0.8)',
-  }[defectLevel];
-
+export function WaferMap({ defectType, defectLevel, className }: WaferMapProps) {
   return (
     <div className={cn('relative aspect-square', className)}>
       {/* Wafer background with grid */}
@@ -37,9 +31,39 @@ export function WaferMap({ defectLevel, analysis, className }: WaferMapProps) {
               // Only show dies within the circular wafer
               if (distance > 42) return null;
               
-              const isDefectZone = analysis && 
-                Math.abs((x + 4) / 100 - analysis.location.x) < analysis.location.radius * 1.5 &&
-                Math.abs((y + 4) / 100 - analysis.location.y) < analysis.location.radius * 1.5;
+              // Determine if this die is defective based on pattern type
+              let isDefective = false;
+              
+              switch (defectType) {
+                case 'center':
+                  isDefective = distance < 15;
+                  break;
+                case 'donut':
+                  isDefective = distance > 15 && distance < 28;
+                  break;
+                case 'edge_ring':
+                  isDefective = distance > 35;
+                  break;
+                case 'scratch':
+                  // Diagonal scratch pattern
+                  isDefective = Math.abs((x + 4) - (y + 4)) < 8 && distance < 40;
+                  break;
+                case 'loc':
+                  // Local cluster in one quadrant
+                  isDefective = x > 50 && x < 80 && y > 20 && y < 50;
+                  break;
+                case 'random':
+                  // Random pattern
+                  isDefective = Math.random() < 0.15;
+                  break;
+                case 'near_full':
+                  // Almost all dies defective
+                  isDefective = Math.random() < 0.85;
+                  break;
+                case 'none':
+                default:
+                  isDefective = false;
+              }
               
               return (
                 <rect
@@ -51,8 +75,8 @@ export function WaferMap({ defectLevel, analysis, className }: WaferMapProps) {
                   rx={0.5}
                   className={cn(
                     'transition-all duration-300',
-                    isDefectZone 
-                      ? 'fill-status-critical/40 stroke-status-critical/60' 
+                    isDefective 
+                      ? 'fill-status-critical/60 stroke-status-critical/80' 
                       : 'fill-primary/5 stroke-border/30'
                   )}
                   strokeWidth={0.3}
@@ -61,22 +85,6 @@ export function WaferMap({ defectLevel, analysis, className }: WaferMapProps) {
             })
           )}
         </svg>
-
-        {/* Defect highlight overlay */}
-        {analysis && (
-          <div
-            className="absolute rounded-full animate-pulse"
-            style={{
-              left: `${analysis.location.x * 100}%`,
-              top: `${analysis.location.y * 100}%`,
-              width: `${analysis.location.radius * 200}%`,
-              height: `${analysis.location.radius * 200}%`,
-              transform: 'translate(-50%, -50%)',
-              background: `radial-gradient(circle, ${defectColor} 0%, transparent 70%)`,
-              boxShadow: `0 0 30px ${defectColor}`,
-            }}
-          />
-        )}
 
         {/* Notch indicator */}
         <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-4 h-2 bg-background rounded-t-sm" />
