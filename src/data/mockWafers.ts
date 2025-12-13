@@ -1,24 +1,8 @@
-import { Wafer, DefectLevel, DefectType } from '@/types/wafer';
+import { Wafer, DefectLevel, DefectType, DEFECT_CATALOG, DefectInfo } from '@/types/wafer';
 
 const defectTypes: DefectType[] = [
-  'scratch', 'particle', 'pattern_defect', 'edge_chip', 'contamination', 'void', 'crack'
+  'center', 'donut', 'edge_ring', 'scratch', 'loc', 'random', 'near_full', 'none'
 ];
-
-const defectCauses: Record<DefectType, string[]> = {
-  scratch: ['Handling damage', 'Tool contact', 'Transport abrasion'],
-  particle: ['Cleanroom contamination', 'Process residue', 'Equipment particle'],
-  pattern_defect: ['Lithography error', 'Mask defect', 'Focus variation'],
-  edge_chip: ['Mechanical stress', 'Handling error', 'Edge exclusion failure'],
-  contamination: ['Chemical residue', 'Metal contamination', 'Organic film'],
-  void: ['Deposition fault', 'Gas bubble', 'Incomplete fill'],
-  crack: ['Thermal stress', 'Mechanical overload', 'Crystal defect'],
-};
-
-const yieldActions: Record<DefectLevel, string[]> = {
-  pass: ['Continue to next step', 'Log for tracking', 'No action required'],
-  warning: ['Rework recommended', 'Quality review', 'Conditional proceed'],
-  critical: ['Scrap wafer', 'Halt lot', 'Engineering review required'],
-};
 
 const agentNames = [
   'Vision Analyzer',
@@ -28,44 +12,80 @@ const agentNames = [
   'Root Cause Agent',
 ];
 
-function generateAgentInsights(defectLevel: DefectLevel, confidence: number) {
+function generateAgentInsights(defectType: DefectType, confidence: number) {
   const numAgents = Math.floor(Math.random() * 3) + 3;
+  const catalog = DEFECT_CATALOG[defectType];
+  
   return agentNames.slice(0, numAgents).map((name, i) => {
     const agentConfidence = confidence + (Math.random() * 20 - 10);
-    const agreed = agentConfidence > 50 || defectLevel === 'pass';
+    const agreed = agentConfidence > 50 || defectType === 'none';
     return {
       agentId: `agent-${i + 1}`,
       agentName: name,
       agreed,
       confidence: Math.min(100, Math.max(0, agentConfidence)),
       reasoning: agreed 
-        ? `Analysis confirms ${defectLevel === 'pass' ? 'clean wafer' : 'defect presence'} with high certainty based on pattern analysis.`
-        : `Uncertainty in classification due to edge case pattern. Recommend manual review.`,
+        ? defectType === 'none' 
+          ? 'Analysis confirms clean wafer with no detectable defect patterns.'
+          : `Detected ${catalog.label} pattern. ${catalog.explanation}. Root cause analysis points to: ${catalog.cause}`
+        : `Pattern classification uncertain. Additional analysis cycles recommended for confirmation.`,
     };
   });
 }
 
+function getDefectInfo(type: DefectType): DefectInfo {
+  const catalog = DEFECT_CATALOG[type];
+  return {
+    type,
+    ...catalog,
+  };
+}
+
 function generateWafer(index: number): Wafer {
-  const defectLevel: DefectLevel = 
-    Math.random() > 0.7 ? 'critical' : 
-    Math.random() > 0.5 ? 'warning' : 'pass';
+  // Weighted random selection - more "none" and "random" as they're common
+  const weights = {
+    none: 0.35,
+    random: 0.20,
+    center: 0.08,
+    donut: 0.08,
+    edge_ring: 0.08,
+    scratch: 0.08,
+    loc: 0.08,
+    near_full: 0.05,
+  };
   
-  const defectType = defectTypes[Math.floor(Math.random() * defectTypes.length)];
-  const confidence = defectLevel === 'pass' 
-    ? 85 + Math.random() * 15 
-    : 60 + Math.random() * 35;
+  let rand = Math.random();
+  let defectType: DefectType = 'none';
+  for (const [type, weight] of Object.entries(weights)) {
+    rand -= weight;
+    if (rand <= 0) {
+      defectType = type as DefectType;
+      break;
+    }
+  }
+
+  const info = getDefectInfo(defectType);
+  const defectLevel = info.level;
   
-  const analysis = defectLevel !== 'pass' ? {
-    type: defectType,
-    cause: defectCauses[defectType][Math.floor(Math.random() * defectCauses[defectType].length)],
-    yieldAction: yieldActions[defectLevel][Math.floor(Math.random() * yieldActions[defectLevel].length)],
-    confidence,
-    location: {
-      x: Math.random() * 0.6 + 0.2,
-      y: Math.random() * 0.6 + 0.2,
-      radius: Math.random() * 0.1 + 0.05,
-    },
-  } : null;
+  const confidence = defectType === 'none' 
+    ? 92 + Math.random() * 8 
+    : 70 + Math.random() * 25;
+  
+  const defectCount = defectType === 'none' 
+    ? 0 
+    : defectType === 'near_full'
+    ? Math.floor(Math.random() * 500) + 200
+    : defectType === 'random'
+    ? Math.floor(Math.random() * 30) + 5
+    : Math.floor(Math.random() * 50) + 10;
+
+  const yieldPrediction = defectType === 'none' 
+    ? 95 + Math.random() * 5 
+    : defectType === 'near_full'
+    ? 5 + Math.random() * 15
+    : defectType === 'random'
+    ? 75 + Math.random() * 15
+    : 40 + Math.random() * 35;
 
   const hoursAgo = Math.floor(Math.random() * 48);
   const timestamp = new Date(Date.now() - hoursAgo * 60 * 60 * 1000);
@@ -76,12 +96,16 @@ function generateWafer(index: number): Wafer {
     waferId: `W${String((index % 25) + 1).padStart(2, '0')}`,
     timestamp,
     defectLevel,
-    defectCount: defectLevel === 'pass' ? 0 : Math.floor(Math.random() * 15) + 1,
-    yieldPrediction: defectLevel === 'pass' ? 95 + Math.random() * 5 : 
-      defectLevel === 'warning' ? 70 + Math.random() * 20 : 30 + Math.random() * 30,
-    analysis,
-    agentInsights: generateAgentInsights(defectLevel, confidence),
-    recursionOccurred: Math.random() > 0.7,
+    defectCount,
+    yieldPrediction,
+    analysis: {
+      type: defectType,
+      info,
+      confidence,
+      defectCount,
+    },
+    agentInsights: generateAgentInsights(defectType, confidence),
+    recursionOccurred: defectType !== 'none' && Math.random() > 0.6,
     processingTime: Math.random() * 2000 + 500,
   };
 }

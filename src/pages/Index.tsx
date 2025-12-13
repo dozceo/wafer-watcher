@@ -11,9 +11,9 @@ import { Search, Filter, RefreshCw } from 'lucide-react';
 
 const filterOptions: { value: DefectLevel | 'all'; label: string }[] = [
   { value: 'all', label: 'All' },
-  { value: 'pass', label: 'Pass' },
-  { value: 'warning', label: 'Warning' },
-  { value: 'critical', label: 'Critical' },
+  { value: 'none', label: 'Good' },
+  { value: 'low', label: 'Low Risk' },
+  { value: 'high', label: 'High Risk' },
 ];
 
 const Index = () => {
@@ -25,7 +25,8 @@ const Index = () => {
       const matchesFilter = filter === 'all' || wafer.defectLevel === filter;
       const matchesSearch = search === '' || 
         wafer.waferId.toLowerCase().includes(search.toLowerCase()) ||
-        wafer.lotId.toLowerCase().includes(search.toLowerCase());
+        wafer.lotId.toLowerCase().includes(search.toLowerCase()) ||
+        wafer.analysis.info.label.toLowerCase().includes(search.toLowerCase());
       return matchesFilter && matchesSearch;
     });
   }, [filter, search]);
@@ -39,7 +40,7 @@ const Index = () => {
         <div className="mb-8">
           <h2 className="text-2xl font-semibold tracking-tight">Wafer Inspection Overview</h2>
           <p className="text-muted-foreground mt-1">
-            Real-time monitoring of wafer defect detection and analysis
+            Real-time monitoring of wafer defect detection and yield analysis
           </p>
         </div>
 
@@ -51,7 +52,7 @@ const Index = () => {
           <div className="relative flex-1 max-w-sm">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input
-              placeholder="Search wafer or lot ID..."
+              placeholder="Search wafer, lot, or defect type..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="pl-10 bg-secondary/50 border-border/50"
@@ -90,8 +91,8 @@ const Index = () => {
             {filteredWafers.length} wafers
           </Badge>
           {filter !== 'all' && (
-            <Badge variant={filter} className="capitalize">
-              {filter}
+            <Badge variant={filter}>
+              {filterOptions.find(o => o.value === filter)?.label}
             </Badge>
           )}
         </div>
